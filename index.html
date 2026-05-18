@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wallpaper Hub Lite</title>
+    <style>
+        /* --- ESTILOS DE RESET E BASE MOBILE --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0d0d11;
+            color: #ffffff;
+            padding: 15px;
+            padding-bottom: 40px;
+        }
+
+        header {
+            text-align: center;
+            margin: 10px 0 20px 0;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, #00f2fe, #4facfe, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        /* --- CARROSSEL DE CATEGORIAS (DESLIZANTE) --- */
+        .categories {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding: 5px 0 12px 0;
+            scrollbar-width: none;
+        }
+
+        .categories::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-btn {
+            background: #181822;
+            color: #8e8e93;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .category-btn.active {
+            color: #fff;
+            background: linear-gradient(45deg, #4facfe, #00f2fe);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        /* --- GRADE RESPONSIVA --- */
+        .wallpaper-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 600px) { .wallpaper-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 900px) { .wallpaper-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .wallpaper-card {
+            background: #181822;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 9 / 16;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .wallpaper-card:active {
+            transform: scale(0.97);
+        }
+
+        .wallpaper-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .wallpaper-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 12px 12px 12px;
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 60%, transparent 100%);
+        }
+
+        .wallpaper-info h3 {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* --- PREVIEW EM TELA CHEIA MOBILE --- */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease-in-out;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .preview-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        .preview-overlay {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 25px 20px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 20%, transparent 75%, rgba(0,0,0,0.7) 100%);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+
+        .clock-container {
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .phone-time {
+            font-size: 3.8rem;
+            font-weight: 200;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+        }
+
+        .phone-date {
+            font-size: 0.95rem;
+            font-weight: 400;
+            margin-top: -5px;
+            text-shadow: 0 1px 5px rgba(0,0,0,0.6);
+        }
+
+        .action-area {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            align-items: center;
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-download {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .btn-close {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Wallpaper Hub</h1>
+        <p>Toque para testar e baixar o fundo</p>
+    </header>
+
+    <div class="categories" id="categoryMenu">
+        <button class="category-btn active" onclick="filterCategory('all', this)">✨ Todos</button>
+        <button class="category-btn" onclick="filterCategory('anime', this)">🎌 Anime</button>
+        <button class="category-btn" onclick="filterCategory('cartoons', this)">🎨 Desenhos</button>
+        <button class="category-btn" onclick="filterCategory('carros', this)">🏎️ Carros</button>
+        <button class="category-btn" onclick="filterCategory('space', this)">🌌 Espaço</button>
+        <button class="category-btn" onclick="filterCategory('nature', this)">🌿 Natureza</button>
+    </div>
+
+    <main class="wallpaper-grid" id="gallery"></main>
+
+    <div class="modal" id="previewModal">
+        <img id="modalImg" class="preview-bg" src="" alt="Preview">
+        
+        <div class="preview-overlay">
+            <div class="top-bar">
+                <span id="topBarTime">09:41</span>
+                <span>5G 🔋</span>
+            </div>
+            
+            <div class="clock-container">
+                <div class="phone-time" id="phoneTime">09:41</div>
+                <div class="phone-date" id="phoneDate">Segunda-feira, 18 de maio</div>
+            </div>
+            
+            <div class="action-area">
+                <div class="btn-container">
+                    <button class="btn btn-close" onclick="closePreview()">Voltar</button>
+                    <!-- Mudado para uma tag de link nativa <a> para acionar o armazenamento do sistema -->
+                    <a class="btn btn-download" id="downloadBtn" download="wallpaper.jpg" target="_blank">Baixar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const wallpapers = [
+            // ANIME
+            { id: 1, title: "Cyberpunk Cyber City", category: "anime", url: "https://images.unsplash.com/photo-1578632767115-351597cf2477?q=75&w=600&auto=format&fit=crop" },
+            { id: 2, title: "Guerreiro de Anime", category: "anime", url: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=75&w=600&auto=format&fit=crop" },
+            { id: 3, title: "Neon Tokyo Night", category: "anime", url: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=75&w=600&auto=format&fit=crop" },
+            { id: 4, title: "Samurai Futuristic", category: "anime", url: "https://images.unsplash.com/photo-1613376023733-0a73315d9b06?q=75&w=600&auto=format&fit=crop" },
+            { id: 5, title: "Retro Arcade Vibe", category: "anime", url: "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=75&w=600&auto=format&fit=crop" },
+            { id: 6, title: "Pink Aesthetic Street", category: "anime", url: "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?q=75&w=600&auto=format&fit=crop" },
+            
+            // DESENHOS
+            { id: 7, title: "Aventura Ilustrada", category: "cartoons", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=75&w=600&auto=format&fit=crop" },
+            { id: 8, title: "Monstro Divertido 3D", category: "cartoons", url: "https://images.unsplash.com/photo-1560942485-b2a11cc13456?q=75&w=600&auto=format&fit=crop" },
+            { id: 9, title: "Synthwave Sunset", category: "cartoons", url: "https://images.unsplash.com/photo-1618005198143-e5283b519a7f?q=75&w=600&auto=format&fit=crop" },
+            { id: 10, title: "Abstract Pop Art", category: "cartoons", url: "https://images.unsplash.com/photo-1563089145-599997674d42?q=75&w=600&auto=format&fit=crop" },
+            { id: 11, title: "Cute Astronaut 3D", category: "cartoons", url: "https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?q=75&w=600&auto=format&fit=crop" },
+            { id: 12, title: "Cyber Minimalist", category: "cartoons", url: "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?q=75&w=600&auto=format&fit=crop" },
+
+            // CARROS
+            { id: 13, title: "Superesportivo Neon", category: "carros", url: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?q=75&w=600&auto=format&fit=crop" },
+            { id: 14, title: "Clássico na Noite", category: "carros", url: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?q=75&w=600&auto=format&fit=crop" },
+            { id: 15, title: "Porsche Mountain Pass", category: "carros", url: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=75&w=600&auto=format&fit=crop" },
+            { id: 16, title: "Nissan GTR Rain", category: "carros", url: "https://images.unsplash.com/photo-1616422285623-13ff0162193c?q=75&w=600&auto=format&fit=crop" },
+            { id: 17, title: "Cyber Truck Concept", category: "carros", url: "https://images.unsplash.com/photo-1563720223185-11003d516935?q=75&w=600&auto=format&fit=crop" },
+            { id: 18, title: "Retro Muscle Car", category: "carros", url: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?q=75&w=600&auto=format&fit=crop" },
+
+            // ESPAÇO
+            { id: 19, title: "Astronauta no Cosmos", category: "space", url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?q=75&w=600&auto=format&fit=crop" },
+            { id: 20, title: "Galáxia Espiral", category: "space", url: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=75&w=600&auto=format&fit=crop" },
+            { id: 21, title: "Planeta Vermelho", category: "space", url: "https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?q=75&w=600&auto=format&fit=crop" },
+            { id: 22, title: "Deep Space Nebula", category: "space", url: "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?q=75&w=600&auto=format&fit=crop" },
+            { id: 23, title: "Eclipse Lunar", category: "space", url: "https://images.unsplash.com/photo-1504333638930-c8787321eee0?q=75&w=600&auto=format&fit=crop" },
+            { id: 24, title: "Starry Night Sky", category: "space", url: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?q=75&w=600&auto=format&fit=crop" },
+
+            // NATUREZA
+            { id: 25, title: "Lago de Cristal", category: "nature", url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=75&w=600&auto=format&fit=crop" },
+            { id: 26, title: "Estrada Congelada", category: "nature", url: "https://images.unsplash.com/photo-1494548162494-384bba4ab999?q=75&w=600&auto=format&fit=crop" },
+            { id: 27, title: "Montanhas Nebulosas", category: "nature", url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=75&w=600&auto=format&fit=crop" },
+            { id: 28, title: "Deserto de dunas", category: "nature", url: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?q=75&w=600&auto=format&fit=crop" },
+            { id: 29, title: "Onda Gigante Cyber", category: "nature", url: "https://images.unsplash.com/photo-1505118380757-91f5f5632de0?q=75&w=600&auto=format&fit=crop" },
+            { id: 30, title: "Floresta de Outono", category: "nature", url: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=75&w=600&auto=format&fit=crop" }
+        ];
+
+        const gallery = document.getElementById('gallery');
+        const modal = document.getElementById('previewModal');
+        const modalImg = document.getElementById('modalImg');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        function renderWallpapers(items) {
+            gallery.innerHTML = "";
+            items.forEach(wp => {
+                const card = document.createElement('div');
+                card.classList.add('wallpaper-card');
+                card.onclick = () => openPreview(wp.url, wp.title);
+                card.innerHTML = `
+                    <img src="${wp.url}" alt="${wp.title}" loading="lazy">
+                    <div class="wallpaper-info">
+                        <h3>${wp.title}</h3>
+                    </div>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        function filterCategory(category, element) {
+            const buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+
+            if (category === 'all') {
+                renderWallpapers(wallpapers);
+            } else {
+                const filtered = wallpapers.filter(wp => wp.category === category);
+                renderWallpapers(filtered);
+            }
+        }
+
+        function openPreview(url, title) {
+            modalImg.src = url;
+            modal.classList.add('active');
+            
+            // Força o link de download nativo apontando diretamente para o arquivo
+            const nomeArquivo = `${title.replace(/\s+/g, '-').toLowerCase()}.jpg`;
+            downloadBtn.href = url;
+            downloadBtn.setAttribute('download', nomeArquivo);
+
+            const agora = new Date();
+            const horas = String(agora.getHours()).padStart(2, '0');
+            const minutos = String(agora.getMinutes()).padStart(2, '0');
+            
+            document.getElementById('phoneTime').innerText = `${horas}:${minutos}`;
+            document.getElementById('topBarTime').innerText = `${horas}:${minutos}`;
+            
+            const opcoesData = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('phoneDate').innerText = agora.toLocaleDateString('pt-BR', opcoesData);
+        }
+
+        function closePreview() {
+            modal.classList.remove('active');
+        }
+
+        renderWallpapers(wallpapers);
+    </script>
+</body>
+</html>
